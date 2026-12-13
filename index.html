@@ -3,99 +3,140 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wi-Fi 無線 K 歌咪 v2</title>
+  <title>Wi-Fi 無線 K 歌咪 v3 (YouTube KTV 版)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
-      margin: 0; padding: 20px; min-height: 100vh;
-      background: #111827; color: #f9fafb;
+      margin: 0; padding: 16px; min-height: 100vh;
+      background: #0f172a; color: #f8fafc;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .card {
-      width: 100%; max-width: 460px; background: #1f2937;
-      border-radius: 20px; padding: 26px 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      width: 100%; max-width: 460px; background: #1e293b;
+      border-radius: 20px; padding: 24px 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
       text-align: center;
     }
-    h1 { margin: 0 0 6px; font-size: 24px; }
-    p.sub { margin: 0 0 20px; color: #9ca3af; font-size: 14px; }
+    /* 電視寬螢幕 KTV 佈局 */
+    .tv-layout {
+      width: 100%; max-width: 1280px;
+      display: grid; grid-template-columns: 1fr 340px; gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 900px) {
+      .tv-layout { grid-template-columns: 1fr; }
+    }
+    .yt-panel {
+      background: #000; border-radius: 16px; overflow: hidden;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.5);
+    }
+    .yt-wrap {
+      position: relative; width: 100%; padding-bottom: 56.25%; background: #000;
+    }
+    .yt-wrap iframe, .yt-placeholder {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    }
+    .yt-placeholder {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      color: #94a3b8; padding: 20px; text-align: center; background: #020617;
+    }
+    .yt-placeholder h2 { margin: 0 0 10px; color: #f8fafc; font-size: 24px; }
+    .side-panel {
+      background: #1e293b; border-radius: 16px; padding: 18px;
+      text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    p.sub { margin: 0 0 18px; color: #94a3af; font-size: 13px; }
     .btn {
-      width: 100%; padding: 15px; margin: 8px 0; border: none; border-radius: 14px;
-      font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.15s;
+      width: 100%; padding: 13px 14px; margin: 6px 0; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.15s;
     }
     .btn:active { transform: scale(0.98); }
     .btn-primary { background: #3b82f6; color: #fff; }
     .btn-success { background: #10b981; color: #fff; }
     .btn-warning { background: #f59e0b; color: #111827; }
     .btn-danger { background: #ef4444; color: #fff; }
-    .btn-secondary { background: #374151; color: #e5e7eb; }
+    .btn-secondary { background: #334155; color: #e2e8f0; }
+    .btn-row { display: flex; gap: 8px; }
+    .btn-row .btn { flex: 1; }
     .hidden { display: none !important; }
     #qrcode {
-      background: #fff; padding: 12px; border-radius: 14px;
-      display: inline-block; margin: 12px 0;
+      background: #fff; padding: 10px; border-radius: 12px;
+      display: inline-block; margin: 10px 0;
     }
     .room-code {
-      font-size: 26px; font-weight: 800; letter-spacing: 3px;
-      color: #60a5fa; margin: 4px 0 12px;
+      font-size: 24px; font-weight: 800; letter-spacing: 3px;
+      color: #60a5fa; margin: 2px 0 10px;
     }
     .status {
-      padding: 10px 14px; border-radius: 10px; font-size: 14px;
-      background: #374151; margin: 10px 0; color: #e5e7eb;
+      padding: 9px 12px; border-radius: 10px; font-size: 13px;
+      background: #334155; margin: 8px 0; color: #e2e8f0;
     }
     .status.ok { background: #065f46; color: #a7f3d0; }
     .status.err { background: #7f1d1d; color: #fecaca; }
     .control-group {
-      text-align: left; margin: 12px 0; background: #111827;
+      text-align: left; margin: 10px 0; background: #0f172a;
       padding: 12px 14px; border-radius: 12px;
     }
     .control-group label {
-      display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px;
+      display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #cbd5e1;
     }
     input[type="range"] { width: 100%; accent-color: #3b82f6; height: 8px; }
     input[type="text"] {
-      width: 100%; padding: 14px; border-radius: 12px; border: 1px solid #4b5563;
-      background: #111827; color: #fff; font-size: 18px; text-align: center;
-      text-transform: uppercase; letter-spacing: 2px; margin-bottom: 12px;
+      width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 8px;
     }
+    #tx-room-input { text-align: center; text-transform: uppercase; letter-spacing: 2px; font-size: 18px; }
     .meter-wrap {
-      width: 100%; height: 14px; background: #111827; border-radius: 99px;
-      overflow: hidden; margin: 14px 0;
+      width: 100%; height: 12px; background: #0f172a; border-radius: 99px;
+      overflow: hidden; margin: 12px 0;
     }
     .meter-bar {
       height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
       transition: width 0.05s;
     }
-    audio#direct-audio {
-      width: 100%; margin-top: 10px; height: 40px;
-    }
+    audio#direct-audio { width: 100%; margin-top: 8px; height: 36px; }
+    .divider { height: 1px; background: #334155; margin: 16px 0; }
+    .section-title { font-size: 14px; font-weight: 700; color: #93c5fd; text-align: left; margin: 0 0 8px; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>🎤 Wi-Fi 無線 K 歌咪 v2</h1>
-    <p class="sub">電視相容強化版（直接出聲 ＋ 可選回音）</p>
 
-    <!-- 選擇模式 -->
-    <div id="view-home">
-      <button class="btn btn-primary" onclick="startReceiver()">🔊 接收端（電視 / 電腦 / 喇叭）</button>
-      <button class="btn btn-success" onclick="showSender()">📱 發射端（iPhone 當咪唱）</button>
+  <!-- 首頁：選擇模式 -->
+  <div id="view-home" class="card">
+    <h1>🎤 Wi-Fi 無線 K 歌咪 v3</h1>
+    <p class="sub">電視 YouTube MV 伴奏 ＋ iPhone 無線咪混音</p>
+    <button class="btn btn-primary" onclick="startReceiver()">📺 接收端（Sony 電視 / 喇叭）</button>
+    <button class="btn btn-success" onclick="showSender()">📱 發射端（iPhone 當咪 ＋ 點歌遙控）</button>
+  </div>
+
+  <!-- 接收端介面（電視大畫面） -->
+  <div id="view-receiver" class="tv-layout hidden">
+    <!-- 左邊：YouTube 播放區 -->
+    <div class="yt-panel">
+      <div class="yt-wrap">
+        <div id="yt-placeholder" class="yt-placeholder">
+          <h2>🎵 等待 iPhone 點歌...</h2>
+          <p>用 iPhone 掃描右邊 QR Code 連好支咪之後，<br>直接喺手機貼上 YouTube 連結就會喺呢度大畫面播歌！</p>
+        </div>
+        <div id="yt-player"></div>
+      </div>
     </div>
 
-    <!-- 接收端介面 -->
-    <div id="view-receiver" class="hidden">
+    <!-- 右邊：QR Code 同聲音控制 -->
+    <div class="side-panel">
+      <h1>🎤 KTV 接收端 v3</h1>
       <div id="rx-status" class="status">正在建立房間...</div>
       <div id="qrcode"></div>
       <div class="room-code" id="rx-room-code">----</div>
 
-      <!-- 測試喇叭與強制解鎖播放 -->
       <button class="btn btn-warning" onclick="unlockAndTestAudio()">🔔 測試喇叭出聲 / 解鎖聲音</button>
-      <button id="btn-mode" class="btn btn-secondary" onclick="toggleAudioMode()">目前：📺 電視直接出聲模式（最穩陣）</button>
+      <button id="btn-mode" class="btn btn-secondary" onclick="toggleAudioMode()">目前：📺 電視直接出聲（最穩陣）</button>
 
-      <!-- 電視直接出聲播放器（可見控制列方便遙控器按播放） -->
       <audio id="direct-audio" playsinline autoplay controls></audio>
 
-      <!-- K 房回音控制（僅在回音模式啟用） -->
       <div id="reverb-controls" class="hidden">
         <div class="control-group">
           <label><span>人聲音量</span><span id="vol-val">100%</span></label>
@@ -109,17 +150,35 @@
 
       <button class="btn btn-secondary" onclick="location.reload()">返回主頁</button>
     </div>
+  </div>
 
-    <!-- 發射端介面 -->
-    <div id="view-sender" class="hidden">
-      <div id="tx-status" class="status">輸入房號後按「開咪連接」</div>
-      <input type="text" id="tx-room-input" placeholder="例如：KTV1234" />
-      <button id="btn-connect" class="btn btn-success" onclick="startSender()">🎙️ 開咪連接</button>
+  <!-- 發射端介面（iPhone 當咪 ＋ 遙控點歌） -->
+  <div id="view-sender" class="card hidden">
+    <h1>🎤 iPhone 無線咪 v3</h1>
+    <div id="tx-status" class="status">輸入房號後按「開咪連接」</div>
+    <input type="text" id="tx-room-input" placeholder="例如：KTV1234" />
+    <button id="btn-connect" class="btn btn-success" onclick="startSender()">🎙️ 開咪連接</button>
 
-      <div id="tx-active-controls" class="hidden">
-        <div class="meter-wrap"><div id="meter-bar" class="meter-bar"></div></div>
-        <button id="btn-mute" class="btn btn-secondary" onclick="toggleMute()">🔇 暫時靜音</button>
-        <button class="btn btn-danger" onclick="disconnectSender()">⏹️ 斷開連接</button>
+    <div id="tx-active-controls" class="hidden">
+      <div class="meter-wrap"><div id="meter-bar" class="meter-bar"></div></div>
+      <div class="btn-row">
+        <button id="btn-mute" class="btn btn-secondary" onclick="toggleMute()">🔇 靜音</button>
+        <button class="btn btn-danger" onclick="disconnectSender()">⏹️ 斷線</button>
+      </div>
+
+      <div class="divider"></div>
+      <p class="section-title">🎵 YouTube 遙控點歌</p>
+      <input type="text" id="yt-url-input" placeholder="貼上 YouTube 連結（喺 YouTube 撳分享→複製連結）" />
+      <button class="btn btn-primary" onclick="sendYouTubeVideo()">▶️ 即刻喺電視播歌</button>
+
+      <div class="btn-row">
+        <button class="btn btn-secondary" onclick="sendYTCommand('toggle')">⏯️ 播放 / 暫停</button>
+        <button class="btn btn-secondary" onclick="sendYTCommand('restart')">⏮️ 重播</button>
+      </div>
+
+      <div class="control-group">
+        <label><span>📺 電視 YouTube 伴奏音量</span><span id="yt-vol-val">70%</span></label>
+        <input type="range" id="yt-vol-slider" min="0" max="100" step="5" value="70" oninput="sendYTVolume()" />
       </div>
     </div>
   </div>
@@ -127,17 +186,69 @@
   <script>
     let peer = null;
     let currentCall = null;
+    let dataConn = null;
     let localStream = null;
     let remoteAudioStream = null;
     let isMuted = false;
-    let useReverbMode = false; // 預設用最穩陣嘅電視直接出聲模式
+    let useReverbMode = false;
 
-    // Web Audio API 節點
+    // Web Audio API
     let audioCtx = null;
     let mediaSource = null;
     let dryGain = null;
     let wetGain = null;
     let masterGain = null;
+
+    // YouTube IFrame API
+    let ytPlayer = null;
+    let ytReady = false;
+    let pendingVideoId = null;
+
+    function onYouTubeIframeAPIReady() {
+      ytReady = true;
+      if (pendingVideoId) {
+        loadYouTubeOnTV(pendingVideoId);
+        pendingVideoId = null;
+      }
+    }
+
+    function loadYouTubeOnTV(videoId) {
+      document.getElementById("yt-placeholder").classList.add("hidden");
+      if (!ytReady) {
+        pendingVideoId = videoId;
+        return;
+      }
+      if (!ytPlayer) {
+        ytPlayer = new YT.Player("yt-player", {
+          videoId: videoId,
+          playerVars: { autoplay: 1, controls: 1, rel: 0, playsinline: 1 },
+          events: {
+            onReady: (e) => {
+              e.target.setVolume(70);
+              e.target.playVideo();
+            }
+          }
+        });
+      } else {
+        ytPlayer.loadVideoById(videoId);
+        ytPlayer.playVideo();
+      }
+    }
+
+    function extractYouTubeId(input) {
+      if (!input) return null;
+      const trimmed = input.trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      const patterns = [
+        /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+        /[?&]v=([a-zA-Z0-9_-]{11})/
+      ];
+      for (const p of patterns) {
+        const m = trimmed.match(p);
+        if (m && m[1]) return m[1];
+      }
+      return null;
+    }
 
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
@@ -168,13 +279,11 @@
       return impulse;
     }
 
-    // 播放一聲「咇」測試電視/Soundbar 有冇聲，同時強制解鎖播放器
     function unlockAndTestAudio() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       if (!audioCtx) audioCtx = new AudioContextClass({ latencyHint: "interactive" });
       if (audioCtx.state === "suspended") audioCtx.resume();
 
-      // 產生 0.25 秒測試提示音
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sine";
@@ -192,7 +301,7 @@
         audioEl.volume = 1.0;
         audioEl.play().catch(() => {});
       }
-      setStatus("rx-status", "已發出測試提示音，請確認喇叭有冇聽到「咇」一聲", "ok");
+      setStatus("rx-status", "已發出「咇」測試音，聲音已解鎖", "ok");
     }
 
     function toggleAudioMode() {
@@ -202,12 +311,12 @@
       const audioEl = document.getElementById("direct-audio");
 
       if (useReverbMode) {
-        btn.textContent = "目前：🎙️ K 房回音模式（部分電視可能冇聲）";
+        btn.textContent = "目前：🎙️ K 房回音模式";
         revBox.classList.remove("hidden");
         audioEl.muted = true;
         if (remoteAudioStream) setupWebAudioReverb(remoteAudioStream);
       } else {
-        btn.textContent = "目前：📺 電視直接出聲模式（最穩陣）";
+        btn.textContent = "目前：📺 電視直接出聲（最穩陣）";
         revBox.classList.add("hidden");
         if (masterGain) masterGain.gain.value = 0;
         audioEl.muted = false;
@@ -240,7 +349,7 @@
       updateAudioParams();
     }
 
-    // ================= 接收端邏輯 =================
+    // ================= 接收端邏輯 (電視) =================
     function startReceiver() {
       document.getElementById("view-home").classList.add("hidden");
       document.getElementById("view-receiver").classList.remove("hidden");
@@ -256,12 +365,33 @@
         document.getElementById("rx-room-code").textContent = id;
         const joinUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
         document.getElementById("qrcode").innerHTML = "";
-        new QRCode(document.getElementById("qrcode"), { text: joinUrl, width: 170, height: 170 });
+        new QRCode(document.getElementById("qrcode"), { text: joinUrl, width: 150, height: 150 });
         setStatus("rx-status", "等待 iPhone 掃描 QR Code 連接...", "");
       });
 
+      // 接收來自 iPhone 嘅 YouTube 點歌遙控指令
+      peer.on("connection", (conn) => {
+        conn.on("data", (msg) => {
+          if (!msg || !msg.type) return;
+          if (msg.type === "play" && msg.videoId) {
+            loadYouTubeOnTV(msg.videoId);
+            setStatus("rx-status", "🎵 正在播放你點嘅 YouTube 歌！", "ok");
+          } else if (msg.type === "toggle" && ytPlayer && ytPlayer.getPlayerState) {
+            const state = ytPlayer.getPlayerState();
+            if (state === 1) ytPlayer.pauseVideo();
+            else ytPlayer.playVideo();
+          } else if (msg.type === "restart" && ytPlayer && ytPlayer.seekTo) {
+            ytPlayer.seekTo(0, true);
+            ytPlayer.playVideo();
+          } else if (msg.type === "volume" && ytPlayer && ytPlayer.setVolume) {
+            ytPlayer.setVolume(msg.value);
+          }
+        });
+      });
+
+      // 接收來自 iPhone 嘅語音串流
       peer.on("call", (call) => {
-        setStatus("rx-status", "iPhone 已連接！如無聲請按上方黃色「測試/解鎖」掣", "ok");
+        setStatus("rx-status", "🟢 iPhone 已連接！可以開始唱歌同點歌", "ok");
         call.answer();
 
         call.on("stream", (remoteStream) => {
@@ -271,12 +401,9 @@
           audioEl.volume = 1.0;
           audioEl.muted = useReverbMode;
           audioEl.play().catch(() => {
-            setStatus("rx-status", "瀏覽器攔截自動播放，請按上方黃色「測試/解鎖」掣！", "err");
+            setStatus("rx-status", "請按黃色「測試/解鎖聲音」掣啟動人聲", "err");
           });
-
-          if (useReverbMode) {
-            setupWebAudioReverb(remoteStream);
-          }
+          if (useReverbMode) setupWebAudioReverb(remoteStream);
         });
 
         call.on("close", () => {
@@ -330,21 +457,53 @@
         return;
       }
 
-      setStatus("tx-status", "正在連接接收端...", "");
+      setStatus("tx-status", "正在連接電視...", "");
       peer = new Peer();
 
       peer.on("open", () => {
         currentCall = peer.call(roomId, localStream);
+        dataConn = peer.connect(roomId);
+
         document.getElementById("btn-connect").classList.add("hidden");
         document.getElementById("tx-room-input").classList.add("hidden");
         document.getElementById("tx-active-controls").classList.remove("hidden");
-        setStatus("tx-status", "🟢 已連接！可以開始唱歌", "ok");
+        setStatus("tx-status", "🟢 已連接！可以唱歌同貼連結點歌", "ok");
         startMicMeter(localStream);
       });
 
       peer.on("error", (err) => {
         setStatus("tx-status", "連接失敗：" + err.type + "（請確認房號正確）", "err");
       });
+    }
+
+    function sendYouTubeVideo() {
+      const urlInput = document.getElementById("yt-url-input");
+      const videoId = extractYouTubeId(urlInput.value);
+      if (!videoId) {
+        setStatus("tx-status", "認唔到呢條 YouTube 連結，請再複製一次", "err");
+        return;
+      }
+      if (dataConn && dataConn.open) {
+        dataConn.send({ type: "play", videoId: videoId });
+        setStatus("tx-status", "🎵 已傳送去電視播放！", "ok");
+        urlInput.value = "";
+      } else {
+        setStatus("tx-status", "遙控連線未準備好，請稍等再試", "err");
+      }
+    }
+
+    function sendYTCommand(cmd) {
+      if (dataConn && dataConn.open) {
+        dataConn.send({ type: cmd });
+      }
+    }
+
+    function sendYTVolume() {
+      const val = parseInt(document.getElementById("yt-vol-slider").value, 10);
+      document.getElementById("yt-vol-val").textContent = val + "%";
+      if (dataConn && dataConn.open) {
+        dataConn.send({ type: "volume", value: val });
+      }
     }
 
     function startMicMeter(stream) {
@@ -371,11 +530,12 @@
       if (!localStream) return;
       isMuted = !isMuted;
       localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
-      document.getElementById("btn-mute").textContent = isMuted ? "🔊 取消靜音" : "🔇 暫時靜音";
+      document.getElementById("btn-mute").textContent = isMuted ? "🔊 取消靜音" : "🔇 靜音";
     }
 
     function disconnectSender() {
       if (currentCall) currentCall.close();
+      if (dataConn) dataConn.close();
       if (peer) peer.destroy();
       if (localStream) localStream.getTracks().forEach(t => t.stop());
       location.reload();
