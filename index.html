@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wi-Fi 無線 K 歌咪 v3 (YouTube KTV 版)</title>
+  <title>Wi-Fi 無線 K 歌咪 v4 (低延遲調音 ＋ YouTube KTV)</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://www.youtube.com/iframe_api"></script>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body {
-      margin: 0; padding: 16px; min-height: 100vh;
+      margin: 0; padding: 14px; min-height: 100vh;
       background: #0f172a; color: #f8fafc;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .card {
       width: 100%; max-width: 460px; background: #1e293b;
-      border-radius: 20px; padding: 24px 20px; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+      border-radius: 20px; padding: 22px 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.45);
       text-align: center;
     }
     /* 電視寬螢幕 KTV 佈局 */
@@ -47,18 +47,20 @@
       background: #1e293b; border-radius: 16px; padding: 18px;
       text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
     }
-    h1 { margin: 0 0 6px; font-size: 22px; }
-    p.sub { margin: 0 0 18px; color: #94a3af; font-size: 13px; }
+    h1 { margin: 0 0 6px; font-size: 21px; }
+    p.sub { margin: 0 0 16px; color: #94a3af; font-size: 13px; }
     .btn {
-      width: 100%; padding: 13px 14px; margin: 6px 0; border: none; border-radius: 12px;
+      width: 100%; padding: 12px 14px; margin: 5px 0; border: none; border-radius: 12px;
       font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.15s;
     }
-    .btn:active { transform: scale(0.98); }
+    .btn:active { transform: scale(0.97); }
+    .btn-sm { padding: 9px 10px; font-size: 13px; border-radius: 10px; }
     .btn-primary { background: #3b82f6; color: #fff; }
     .btn-success { background: #10b981; color: #fff; }
     .btn-warning { background: #f59e0b; color: #111827; }
     .btn-danger { background: #ef4444; color: #fff; }
     .btn-secondary { background: #334155; color: #e2e8f0; }
+    .btn-active { background: #2563eb; color: #fff; box-shadow: 0 0 0 2px #93c5fd; }
     .btn-row { display: flex; gap: 8px; }
     .btn-row .btn { flex: 1; }
     .hidden { display: none !important; }
@@ -76,40 +78,52 @@
     }
     .status.ok { background: #065f46; color: #a7f3d0; }
     .status.err { background: #7f1d1d; color: #fecaca; }
-    .control-group {
-      text-align: left; margin: 10px 0; background: #0f172a;
-      padding: 12px 14px; border-radius: 12px;
+    .panel-box {
+      background: #0f172a; border-radius: 14px; padding: 12px 14px; margin: 10px 0;
+      text-align: left;
     }
+    .control-group { margin: 10px 0; }
+    .control-group:first-child { margin-top: 2px; }
+    .control-group:last-child { margin-bottom: 2px; }
     .control-group label {
-      display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 6px; color: #cbd5e1;
+      display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 5px; color: #cbd5e1;
     }
+    .val-badge { color: #60a5fa; font-weight: 700; }
     input[type="range"] { width: 100%; accent-color: #3b82f6; height: 8px; }
     input[type="text"] {
-      width: 100%; padding: 13px; border-radius: 12px; border: 1px solid #475569;
-      background: #0f172a; color: #fff; font-size: 15px; margin-bottom: 8px;
+      width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #475569;
+      background: #0f172a; color: #fff; font-size: 14px; margin-bottom: 8px;
     }
     #tx-room-input { text-align: center; text-transform: uppercase; letter-spacing: 2px; font-size: 18px; }
     .meter-wrap {
       width: 100%; height: 12px; background: #0f172a; border-radius: 99px;
-      overflow: hidden; margin: 12px 0;
+      overflow: hidden; margin: 10px 0;
     }
     .meter-bar {
       height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
-      transition: width 0.05s;
+      transition: width 0.04s;
     }
     audio#direct-audio { width: 100%; margin-top: 8px; height: 36px; }
-    .divider { height: 1px; background: #334155; margin: 16px 0; }
-    .section-title { font-size: 14px; font-weight: 700; color: #93c5fd; text-align: left; margin: 0 0 8px; }
+    .divider { height: 1px; background: #334155; margin: 14px 0; }
+    .section-title { font-size: 14px; font-weight: 700; color: #93c5fd; text-align: left; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: center; }
+    .toggle-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 6px 0 2px; font-size: 13px; color: #e2e8f0;
+    }
+    .badge-ll {
+      display: inline-block; background: #065f46; color: #6ee7b7;
+      font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 700;
+    }
   </style>
 </head>
 <body>
 
   <!-- 首頁：選擇模式 -->
   <div id="view-home" class="card">
-    <h1>🎤 Wi-Fi 無線 K 歌咪 v3</h1>
-    <p class="sub">電視 YouTube MV 伴奏 ＋ iPhone 無線咪混音</p>
+    <h1>🎤 Wi-Fi 無線 K 歌咪 v4</h1>
+    <p class="sub">極速低延遲 ＋ iPhone 專業調音台 ＋ YouTube KTV</p>
     <button class="btn btn-primary" onclick="startReceiver()">📺 接收端（Sony 電視 / 喇叭）</button>
-    <button class="btn btn-success" onclick="showSender()">📱 發射端（iPhone 當咪 ＋ 點歌遙控）</button>
+    <button class="btn btn-success" onclick="showSender()">📱 發射端（iPhone 調音咪 ＋ 點歌）</button>
   </div>
 
   <!-- 接收端介面（電視大畫面） -->
@@ -119,42 +133,33 @@
       <div class="yt-wrap">
         <div id="yt-placeholder" class="yt-placeholder">
           <h2>🎵 等待 iPhone 點歌...</h2>
-          <p>用 iPhone 掃描右邊 QR Code 連好支咪之後，<br>直接喺手機貼上 YouTube 連結就會喺呢度大畫面播歌！</p>
+          <p>用 iPhone 掃描右邊 QR Code 連好支咪之後，<br>可以喺手機即時調校音量／回音／防拆聲，兼且貼 YouTube 連結播歌！</p>
         </div>
         <div id="yt-player"></div>
       </div>
     </div>
 
-    <!-- 右邊：QR Code 同聲音控制 -->
+    <!-- 右邊：QR Code 同電視聲音解鎖 -->
     <div class="side-panel">
-      <h1>🎤 KTV 接收端 v3</h1>
+      <h1>🎤 KTV 接收端 v4</h1>
+      <div class="badge-ll">⚡ 極速低延遲直出模式</div>
       <div id="rx-status" class="status">正在建立房間...</div>
       <div id="qrcode"></div>
       <div class="room-code" id="rx-room-code">----</div>
 
       <button class="btn btn-warning" onclick="unlockAndTestAudio()">🔔 測試喇叭出聲 / 解鎖聲音</button>
-      <button id="btn-mode" class="btn btn-secondary" onclick="toggleAudioMode()">目前：📺 電視直接出聲（最穩陣）</button>
-
       <audio id="direct-audio" playsinline autoplay controls></audio>
-
-      <div id="reverb-controls" class="hidden">
-        <div class="control-group">
-          <label><span>人聲音量</span><span id="vol-val">100%</span></label>
-          <input type="range" id="vol-slider" min="0" max="2" step="0.05" value="1" oninput="updateAudioParams()" />
-        </div>
-        <div class="control-group">
-          <label><span>K 房回音 (Reverb)</span><span id="rev-val">35%</span></label>
-          <input type="range" id="rev-slider" min="0" max="1" step="0.05" value="0.35" oninput="updateAudioParams()" />
-        </div>
-      </div>
+      <p style="font-size:12px; color:#94a3b8; margin:8px 0 12px;">
+        所有咪音量、回音同防拆聲已改為直接喺 iPhone 即時處理，電視唔使做運算，延遲更低更穩陣。
+      </p>
 
       <button class="btn btn-secondary" onclick="location.reload()">返回主頁</button>
     </div>
   </div>
 
-  <!-- 發射端介面（iPhone 當咪 ＋ 遙控點歌） -->
+  <!-- 發射端介面（iPhone 專業調音咪 ＋ 遙控點歌） -->
   <div id="view-sender" class="card hidden">
-    <h1>🎤 iPhone 無線咪 v3</h1>
+    <h1>🎤 iPhone 調音咪 v4</h1>
     <div id="tx-status" class="status">輸入房號後按「開咪連接」</div>
     <input type="text" id="tx-room-input" placeholder="例如：KTV1234" />
     <button id="btn-connect" class="btn btn-success" onclick="startSender()">🎙️ 開咪連接</button>
@@ -162,23 +167,66 @@
     <div id="tx-active-controls" class="hidden">
       <div class="meter-wrap"><div id="meter-bar" class="meter-bar"></div></div>
       <div class="btn-row">
-        <button id="btn-mute" class="btn btn-secondary" onclick="toggleMute()">🔇 靜音</button>
-        <button class="btn btn-danger" onclick="disconnectSender()">⏹️ 斷線</button>
+        <button id="btn-mute" class="btn btn-secondary btn-sm" onclick="toggleMute()">🔇 靜音</button>
+        <button class="btn btn-danger btn-sm" onclick="disconnectSender()">⏹️ 斷線</button>
       </div>
 
+      <!-- iPhone 即時調音台 -->
       <div class="divider"></div>
-      <p class="section-title">🎵 YouTube 遙控點歌</p>
-      <input type="text" id="yt-url-input" placeholder="貼上 YouTube 連結（喺 YouTube 撳分享→複製連結）" />
+      <div class="section-title">
+        <span>🎛️ iPhone 即時調音台</span>
+        <span class="badge-ll">⚡ 10ms 低延遲封包</span>
+      </div>
+
+      <div class="btn-row" style="margin-bottom: 8px;">
+        <button id="pre-ktv" class="btn btn-secondary btn-sm btn-active" onclick="applyPreset('ktv')">🎤 K 房標準</button>
+        <button id="pre-dry" class="btn btn-secondary btn-sm" onclick="applyPreset('dry')">🗣️ 清晰原聲</button>
+        <button id="pre-hall" class="btn btn-secondary btn-sm" onclick="applyPreset('hall')">🏟️ 演唱會</button>
+      </div>
+
+      <div class="panel-box">
+        <div class="control-group">
+          <label><span>🎙️ 咪高峰音量 (Gain)</span><span id="gain-val" class="val-badge">110%</span></label>
+          <input type="range" id="gain-slider" min="0" max="2.5" step="0.05" value="1.1" oninput="updateMicDSP()" />
+        </div>
+
+        <div class="control-group">
+          <label><span>🌊 K 房回音 (Reverb)</span><span id="rev-val" class="val-badge">25%</span></label>
+          <input type="range" id="rev-slider" min="0" max="1" step="0.05" value="0.25" oninput="updateMicDSP()" />
+        </div>
+
+        <div class="control-group">
+          <label><span>🔊 低音厚度 (Bass)</span><span id="bass-val" class="val-badge">+2 dB</span></label>
+          <input type="range" id="bass-slider" min="-10" max="10" step="1" value="2" oninput="updateMicDSP()" />
+        </div>
+
+        <div class="control-group">
+          <label><span>✨ 高音清晰度 (Treble)</span><span id="treble-val" class="val-badge">+2 dB</span></label>
+          <input type="range" id="treble-slider" min="-10" max="10" step="1" value="2" oninput="updateMicDSP()" />
+        </div>
+
+        <div class="toggle-row">
+          <span>🛡️ 防拆聲保護 (Compressor)</span>
+          <button id="btn-comp" class="btn btn-success btn-sm" style="width:auto; padding:6px 14px; margin:0;" onclick="toggleCompressor()">已開啟</button>
+        </div>
+      </div>
+
+      <!-- YouTube 遙控點歌 -->
+      <div class="divider"></div>
+      <div class="section-title"><span>🎵 YouTube 遙控點歌</span></div>
+      <input type="text" id="yt-url-input" placeholder="貼上 YouTube 連結（分享→複製連結）" />
       <button class="btn btn-primary" onclick="sendYouTubeVideo()">▶️ 即刻喺電視播歌</button>
 
       <div class="btn-row">
-        <button class="btn btn-secondary" onclick="sendYTCommand('toggle')">⏯️ 播放 / 暫停</button>
-        <button class="btn btn-secondary" onclick="sendYTCommand('restart')">⏮️ 重播</button>
+        <button class="btn btn-secondary btn-sm" onclick="sendYTCommand('toggle')">⏯️ 播放 / 暫停</button>
+        <button class="btn btn-secondary btn-sm" onclick="sendYTCommand('restart')">⏮️ 重播</button>
       </div>
 
-      <div class="control-group">
-        <label><span>📺 電視 YouTube 伴奏音量</span><span id="yt-vol-val">70%</span></label>
-        <input type="range" id="yt-vol-slider" min="0" max="100" step="5" value="70" oninput="sendYTVolume()" />
+      <div class="panel-box">
+        <div class="control-group">
+          <label><span>📺 電視 YouTube 伴奏音量</span><span id="yt-vol-val" class="val-badge">70%</span></label>
+          <input type="range" id="yt-vol-slider" min="0" max="100" step="5" value="70" oninput="sendYTVolume()" />
+        </div>
       </div>
     </div>
   </div>
@@ -187,17 +235,25 @@
     let peer = null;
     let currentCall = null;
     let dataConn = null;
-    let localStream = null;
+    let rawMicStream = null;
+    let processedStream = null;
     let remoteAudioStream = null;
     let isMuted = false;
-    let useReverbMode = false;
+    let compressorOn = true;
 
-    // Web Audio API
-    let audioCtx = null;
-    let mediaSource = null;
-    let dryGain = null;
-    let wetGain = null;
-    let masterGain = null;
+    // 接收端測試音 AudioContext
+    let rxAudioCtx = null;
+
+    // 發射端 (iPhone) 即時調音 DSP 節點
+    let txAudioCtx = null;
+    let gainNode = null;
+    let bassFilter = null;
+    let trebleFilter = null;
+    let compressorNode = null;
+    let dryGainNode = null;
+    let wetGainNode = null;
+    let convolverNode = null;
+    let analyserNode = null;
 
     // YouTube IFrame API
     let ytPlayer = null;
@@ -250,6 +306,14 @@
       return null;
     }
 
+    // WebRTC SDP 低延遲優化：強制 Opus 10ms 封包、關閉 DTX 停頓偵測、單聲道極速傳輸
+    function optimizeOpusSDP(sdp) {
+      return sdp.replace(/a=fmtp:111 (.*)/g, (match, params) => {
+        let extra = "minptime=10;maxptime=20;usedtx=0;cbr=1;stereo=0;sprop-stereo=0;maxaveragebitrate=96000";
+        return `a=fmtp:111 ${params};${extra}`;
+      });
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
       const room = params.get("room");
@@ -266,9 +330,9 @@
       el.className = "status " + (type || "");
     }
 
-    function createReverbBuffer(ctx, duration = 2.0, decay = 2.5) {
+    function createReverbBuffer(ctx, duration = 1.8, decay = 2.8) {
       const rate = ctx.sampleRate;
-      const length = rate * duration;
+      const length = Math.floor(rate * duration);
       const impulse = ctx.createBuffer(2, length, rate);
       for (let ch = 0; ch < 2; ch++) {
         const data = impulse.getChannelData(ch);
@@ -279,84 +343,35 @@
       return impulse;
     }
 
+    // ================= 接收端邏輯 (Sony 電視) =================
     function unlockAndTestAudio() {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) audioCtx = new AudioContextClass({ latencyHint: "interactive" });
-      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (!rxAudioCtx) rxAudioCtx = new AudioContextClass({ latencyHint: "interactive" });
+      if (rxAudioCtx.state === "suspended") rxAudioCtx.resume();
 
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = rxAudioCtx.createOscillator();
+      const gain = rxAudioCtx.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+      osc.frequency.setValueAtTime(523.25, rxAudioCtx.currentTime);
+      gain.gain.setValueAtTime(0.25, rxAudioCtx.currentTime);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(rxAudioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.25);
+      osc.stop(rxAudioCtx.currentTime + 0.25);
 
       const audioEl = document.getElementById("direct-audio");
       if (remoteAudioStream) {
         audioEl.srcObject = remoteAudioStream;
-        audioEl.muted = useReverbMode;
+        audioEl.muted = false;
         audioEl.volume = 1.0;
         audioEl.play().catch(() => {});
       }
       setStatus("rx-status", "已發出「咇」測試音，聲音已解鎖", "ok");
     }
 
-    function toggleAudioMode() {
-      useReverbMode = !useReverbMode;
-      const btn = document.getElementById("btn-mode");
-      const revBox = document.getElementById("reverb-controls");
-      const audioEl = document.getElementById("direct-audio");
-
-      if (useReverbMode) {
-        btn.textContent = "目前：🎙️ K 房回音模式";
-        revBox.classList.remove("hidden");
-        audioEl.muted = true;
-        if (remoteAudioStream) setupWebAudioReverb(remoteAudioStream);
-      } else {
-        btn.textContent = "目前：📺 電視直接出聲（最穩陣）";
-        revBox.classList.add("hidden");
-        if (masterGain) masterGain.gain.value = 0;
-        audioEl.muted = false;
-        audioEl.volume = 1.0;
-        audioEl.play().catch(() => {});
-      }
-    }
-
-    function setupWebAudioReverb(stream) {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!audioCtx) audioCtx = new AudioContextClass({ latencyHint: "interactive" });
-      if (audioCtx.state === "suspended") audioCtx.resume();
-
-      if (!mediaSource) {
-        mediaSource = audioCtx.createMediaStreamSource(stream);
-        const convolver = audioCtx.createConvolver();
-        convolver.buffer = createReverbBuffer(audioCtx, 2.0, 2.5);
-
-        dryGain = audioCtx.createGain();
-        wetGain = audioCtx.createGain();
-        masterGain = audioCtx.createGain();
-
-        mediaSource.connect(dryGain);
-        mediaSource.connect(convolver);
-        convolver.connect(wetGain);
-        dryGain.connect(masterGain);
-        wetGain.connect(masterGain);
-        masterGain.connect(audioCtx.destination);
-      }
-      updateAudioParams();
-    }
-
-    // ================= 接收端邏輯 (電視) =================
     function startReceiver() {
       document.getElementById("view-home").classList.add("hidden");
       document.getElementById("view-receiver").classList.remove("hidden");
-
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      audioCtx = new AudioContextClass({ latencyHint: "interactive" });
-      if (audioCtx.state === "suspended") audioCtx.resume();
 
       const roomId = "KTV" + Math.floor(1000 + Math.random() * 9000);
       peer = new Peer(roomId);
@@ -369,7 +384,7 @@
         setStatus("rx-status", "等待 iPhone 掃描 QR Code 連接...", "");
       });
 
-      // 接收來自 iPhone 嘅 YouTube 點歌遙控指令
+      // 接收來自 iPhone 嘅 YouTube 點歌指令
       peer.on("connection", (conn) => {
         conn.on("data", (msg) => {
           if (!msg || !msg.type) return;
@@ -389,21 +404,20 @@
         });
       });
 
-      // 接收來自 iPhone 嘅語音串流
+      // 接收來自 iPhone 已經調好音嘅低延遲語音串流
       peer.on("call", (call) => {
-        setStatus("rx-status", "🟢 iPhone 已連接！可以開始唱歌同點歌", "ok");
-        call.answer();
+        setStatus("rx-status", "🟢 iPhone 已連接！可直接喺手機調音同點歌", "ok");
+        call.answer(null, { sdpTransform: optimizeOpusSDP });
 
         call.on("stream", (remoteStream) => {
           remoteAudioStream = remoteStream;
           const audioEl = document.getElementById("direct-audio");
           audioEl.srcObject = remoteStream;
+          audioEl.muted = false;
           audioEl.volume = 1.0;
-          audioEl.muted = useReverbMode;
           audioEl.play().catch(() => {
             setStatus("rx-status", "請按黃色「測試/解鎖聲音」掣啟動人聲", "err");
           });
-          if (useReverbMode) setupWebAudioReverb(remoteStream);
         });
 
         call.on("close", () => {
@@ -416,23 +430,138 @@
       });
     }
 
-    function updateAudioParams() {
-      const vol = parseFloat(document.getElementById("vol-slider").value);
-      const rev = parseFloat(document.getElementById("rev-slider").value);
-      document.getElementById("vol-val").textContent = Math.round(vol * 100) + "%";
-      document.getElementById("rev-val").textContent = Math.round(rev * 100) + "%";
-
-      if (useReverbMode && masterGain && dryGain && wetGain) {
-        masterGain.gain.value = vol;
-        dryGain.gain.value = 1 - rev * 0.4;
-        wetGain.gain.value = rev;
-      }
-    }
-
-    // ================= 發射端邏輯 (iPhone) =================
+    // ================= 發射端邏輯 (iPhone 即時調音台) =================
     function showSender() {
       document.getElementById("view-home").classList.add("hidden");
       document.getElementById("view-sender").classList.remove("hidden");
+    }
+
+    function buildSenderAudioGraph(stream) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      txAudioCtx = new AudioContextClass({ latencyHint: "interactive", sampleRate: 48000 });
+      if (txAudioCtx.state === "suspended") txAudioCtx.resume();
+
+      const source = txAudioCtx.createMediaStreamSource(stream);
+
+      // 1. 高通濾波器 (85Hz)：切走揸手機嘅手震低頻同噴咪聲
+      const highpass = txAudioCtx.createBiquadFilter();
+      highpass.type = "highpass";
+      highpass.frequency.value = 85;
+
+      // 2. 低音 / 高音 EQ
+      bassFilter = txAudioCtx.createBiquadFilter();
+      bassFilter.type = "lowshelf";
+      bassFilter.frequency.value = 180;
+
+      trebleFilter = txAudioCtx.createBiquadFilter();
+      trebleFilter.type = "highshelf";
+      trebleFilter.frequency.value = 3500;
+
+      // 3. 咪高峰音量增益
+      gainNode = txAudioCtx.createGain();
+
+      // 4. 防拆聲動態壓縮器 (DynamicsCompressor)
+      compressorNode = txAudioCtx.createDynamicsCompressor();
+      compressorNode.threshold.value = -14;
+      compressorNode.knee.value = 12;
+      compressorNode.ratio.value = 8;
+      compressorNode.attack.value = 0.003;
+      compressorNode.release.value = 0.15;
+
+      // 5. K 房回音 (Dry / Wet 並聯)
+      convolverNode = txAudioCtx.createConvolver();
+      convolverNode.buffer = createReverbBuffer(txAudioCtx, 1.8, 2.8);
+      dryGainNode = txAudioCtx.createGain();
+      wetGainNode = txAudioCtx.createGain();
+
+      // 6. 音量錶與 WebRTC 輸出節點
+      analyserNode = txAudioCtx.createAnalyser();
+      analyserNode.fftSize = 256;
+      const dest = txAudioCtx.createMediaStreamDestination();
+
+      // 串接訊號鏈
+      source.connect(highpass);
+      highpass.connect(bassFilter);
+      bassFilter.connect(trebleFilter);
+      trebleFilter.connect(gainNode);
+      gainNode.connect(compressorNode);
+
+      // 經壓縮器後分流：原聲(Dry) ＋ 回音(Wet)
+      compressorNode.connect(dryGainNode);
+      compressorNode.connect(convolverNode);
+      convolverNode.connect(wetGainNode);
+
+      dryGainNode.connect(analyserNode);
+      wetGainNode.connect(analyserNode);
+
+      dryGainNode.connect(dest);
+      wetGainNode.connect(dest);
+
+      updateMicDSP();
+      return dest.stream;
+    }
+
+    function updateMicDSP() {
+      const gain = parseFloat(document.getElementById("gain-slider").value);
+      const rev = parseFloat(document.getElementById("rev-slider").value);
+      const bass = parseFloat(document.getElementById("bass-slider").value);
+      const treble = parseFloat(document.getElementById("treble-slider").value);
+
+      document.getElementById("gain-val").textContent = Math.round(gain * 100) + "%";
+      document.getElementById("rev-val").textContent = Math.round(rev * 100) + "%";
+      document.getElementById("bass-val").textContent = (bass > 0 ? "+" : "") + bass + " dB";
+      document.getElementById("treble-val").textContent = (treble > 0 ? "+" : "") + treble + " dB";
+
+      if (gainNode) gainNode.gain.value = isMuted ? 0 : gain;
+      if (bassFilter) bassFilter.gain.value = bass;
+      if (trebleFilter) trebleFilter.gain.value = treble;
+      if (dryGainNode && wetGainNode) {
+        dryGainNode.gain.value = 1 - rev * 0.35;
+        wetGainNode.gain.value = rev * 0.9;
+      }
+      if (compressorNode) {
+        compressorNode.ratio.value = compressorOn ? 8 : 1;
+        compressorNode.threshold.value = compressorOn ? -14 : 0;
+      }
+    }
+
+    function toggleCompressor() {
+      compressorOn = !compressorOn;
+      const btn = document.getElementById("btn-comp");
+      btn.textContent = compressorOn ? "已開啟" : "已關閉";
+      btn.className = "btn btn-sm " + (compressorOn ? "btn-success" : "btn-secondary");
+      updateMicDSP();
+    }
+
+    function applyPreset(name) {
+      ["pre-ktv", "pre-dry", "pre-hall"].forEach(id => {
+        document.getElementById(id).classList.remove("btn-active");
+      });
+      document.getElementById("pre-" + name).classList.add("btn-active");
+
+      if (name === "ktv") {
+        document.getElementById("gain-slider").value = 1.1;
+        document.getElementById("rev-slider").value = 0.25;
+        document.getElementById("bass-slider").value = 2;
+        document.getElementById("treble-slider").value = 2;
+        compressorOn = true;
+      } else if (name === "dry") {
+        document.getElementById("gain-slider").value = 1.0;
+        document.getElementById("rev-slider").value = 0;
+        document.getElementById("bass-slider").value = 0;
+        document.getElementById("treble-slider").value = 1;
+        compressorOn = true;
+      } else if (name === "hall") {
+        document.getElementById("gain-slider").value = 1.25;
+        document.getElementById("rev-slider").value = 0.55;
+        document.getElementById("bass-slider").value = 4;
+        document.getElementById("treble-slider").value = 3;
+        compressorOn = true;
+      }
+      const btn = document.getElementById("btn-comp");
+      btn.textContent = "已開啟";
+      btn.className = "btn btn-sm btn-success";
+      updateMicDSP();
     }
 
     async function startSender() {
@@ -442,13 +571,15 @@
         return;
       }
 
-      setStatus("tx-status", "正在開啟麥克風...", "");
+      setStatus("tx-status", "正在開啟低延遲麥克風...", "");
       try {
-        localStream = await navigator.mediaDevices.getUserMedia({
+        rawMicStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
             noiseSuppression: false,
             autoGainControl: false,
+            channelCount: 1,
+            sampleRate: 48000,
             latency: 0
           }
         });
@@ -457,18 +588,21 @@
         return;
       }
 
-      setStatus("tx-status", "正在連接電視...", "");
+      // 在 iPhone 本地完成調音、防拆聲同回音，再經低延遲 WebRTC 傳去電視
+      processedStream = buildSenderAudioGraph(rawMicStream);
+
+      setStatus("tx-status", "正在極速連接電視...", "");
       peer = new Peer();
 
       peer.on("open", () => {
-        currentCall = peer.call(roomId, localStream);
+        currentCall = peer.call(roomId, processedStream, { sdpTransform: optimizeOpusSDP });
         dataConn = peer.connect(roomId);
 
         document.getElementById("btn-connect").classList.add("hidden");
         document.getElementById("tx-room-input").classList.add("hidden");
         document.getElementById("tx-active-controls").classList.remove("hidden");
-        setStatus("tx-status", "🟢 已連接！可以唱歌同貼連結點歌", "ok");
-        startMicMeter(localStream);
+        setStatus("tx-status", "🟢 已連接！可直接調音同貼連結點歌", "ok");
+        startMicMeter();
       });
 
       peer.on("error", (err) => {
@@ -506,20 +640,14 @@
       }
     }
 
-    function startMicMeter(stream) {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioContextClass();
-      const src = ctx.createMediaStreamSource(stream);
-      const analyser = ctx.createAnalyser();
-      analyser.fftSize = 256;
-      src.connect(analyser);
-      const data = new Uint8Array(analyser.frequencyBinCount);
-
+    function startMicMeter() {
+      if (!analyserNode) return;
+      const data = new Uint8Array(analyserNode.frequencyBinCount);
       function draw() {
-        if (!localStream) return;
-        analyser.getByteFrequencyData(data);
+        if (!rawMicStream) return;
+        analyserNode.getByteFrequencyData(data);
         const avg = data.reduce((a, b) => a + b, 0) / data.length;
-        const pct = Math.min(100, Math.round((avg / 100) * 100));
+        const pct = Math.min(100, Math.round((avg / 95) * 100));
         document.getElementById("meter-bar").style.width = (isMuted ? 0 : pct) + "%";
         requestAnimationFrame(draw);
       }
@@ -527,9 +655,8 @@
     }
 
     function toggleMute() {
-      if (!localStream) return;
       isMuted = !isMuted;
-      localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+      updateMicDSP();
       document.getElementById("btn-mute").textContent = isMuted ? "🔊 取消靜音" : "🔇 靜音";
     }
 
@@ -537,7 +664,8 @@
       if (currentCall) currentCall.close();
       if (dataConn) dataConn.close();
       if (peer) peer.destroy();
-      if (localStream) localStream.getTracks().forEach(t => t.stop());
+      if (rawMicStream) rawMicStream.getTracks().forEach(t => t.stop());
+      if (txAudioCtx) txAudioCtx.close();
       location.reload();
     }
   </script>
