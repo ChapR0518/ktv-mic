@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Wi-Fi 無線 K 歌咪</title>
+  <title>Wi-Fi 無線 K 歌咪 v2</title>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
@@ -14,42 +14,43 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
     .card {
-      width: 100%; max-width: 440px; background: #1f2937;
-      border-radius: 20px; padding: 28px 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+      width: 100%; max-width: 460px; background: #1f2937;
+      border-radius: 20px; padding: 26px 22px; box-shadow: 0 12px 30px rgba(0,0,0,0.4);
       text-align: center;
     }
-    h1 { margin: 0 0 8px; font-size: 24px; }
-    p.sub { margin: 0 0 24px; color: #9ca3af; font-size: 14px; }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    p.sub { margin: 0 0 20px; color: #9ca3af; font-size: 14px; }
     .btn {
-      width: 100%; padding: 16px; margin: 10px 0; border: none; border-radius: 14px;
-      font-size: 17px; font-weight: 600; cursor: pointer; transition: 0.15s;
+      width: 100%; padding: 15px; margin: 8px 0; border: none; border-radius: 14px;
+      font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.15s;
     }
     .btn:active { transform: scale(0.98); }
     .btn-primary { background: #3b82f6; color: #fff; }
     .btn-success { background: #10b981; color: #fff; }
+    .btn-warning { background: #f59e0b; color: #111827; }
     .btn-danger { background: #ef4444; color: #fff; }
     .btn-secondary { background: #374151; color: #e5e7eb; }
     .hidden { display: none !important; }
     #qrcode {
-      background: #fff; padding: 14px; border-radius: 14px;
-      display: inline-block; margin: 16px 0;
+      background: #fff; padding: 12px; border-radius: 14px;
+      display: inline-block; margin: 12px 0;
     }
     .room-code {
       font-size: 26px; font-weight: 800; letter-spacing: 3px;
-      color: #60a5fa; margin: 6px 0 14px;
+      color: #60a5fa; margin: 4px 0 12px;
     }
     .status {
       padding: 10px 14px; border-radius: 10px; font-size: 14px;
-      background: #374151; margin: 12px 0; color: #e5e7eb;
+      background: #374151; margin: 10px 0; color: #e5e7eb;
     }
     .status.ok { background: #065f46; color: #a7f3d0; }
     .status.err { background: #7f1d1d; color: #fecaca; }
     .control-group {
-      text-align: left; margin: 18px 0; background: #111827;
-      padding: 14px 16px; border-radius: 12px;
+      text-align: left; margin: 12px 0; background: #111827;
+      padding: 12px 14px; border-radius: 12px;
     }
     .control-group label {
-      display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 6px;
     }
     input[type="range"] { width: 100%; accent-color: #3b82f6; height: 8px; }
     input[type="text"] {
@@ -59,22 +60,25 @@
     }
     .meter-wrap {
       width: 100%; height: 14px; background: #111827; border-radius: 99px;
-      overflow: hidden; margin: 16px 0;
+      overflow: hidden; margin: 14px 0;
     }
     .meter-bar {
       height: 100%; width: 0%; background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
       transition: width 0.05s;
     }
+    audio#direct-audio {
+      width: 100%; margin-top: 10px; height: 40px;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>🎤 Wi-Fi 無線 K 歌咪</h1>
-    <p class="sub">低延遲內網串流 ＋ K 房回音效果</p>
+    <h1>🎤 Wi-Fi 無線 K 歌咪 v2</h1>
+    <p class="sub">電視相容強化版（直接出聲 ＋ 可選回音）</p>
 
     <!-- 選擇模式 -->
     <div id="view-home">
-      <button class="btn btn-primary" onclick="startReceiver()">🔊 接收端（電腦 / 電視 / 喇叭）</button>
+      <button class="btn btn-primary" onclick="startReceiver()">🔊 接收端（電視 / 電腦 / 喇叭）</button>
       <button class="btn btn-success" onclick="showSender()">📱 發射端（iPhone 當咪唱）</button>
     </div>
 
@@ -84,18 +88,26 @@
       <div id="qrcode"></div>
       <div class="room-code" id="rx-room-code">----</div>
 
-      <div class="control-group">
-        <label><span>人聲音量</span><span id="vol-val">100%</span></label>
-        <input type="range" id="vol-slider" min="0" max="2" step="0.05" value="1" oninput="updateAudioParams()" />
-      </div>
+      <!-- 測試喇叭與強制解鎖播放 -->
+      <button class="btn btn-warning" onclick="unlockAndTestAudio()">🔔 測試喇叭出聲 / 解鎖聲音</button>
+      <button id="btn-mode" class="btn btn-secondary" onclick="toggleAudioMode()">目前：📺 電視直接出聲模式（最穩陣）</button>
 
-      <div class="control-group">
-        <label><span>K 房回音 (Reverb)</span><span id="rev-val">35%</span></label>
-        <input type="range" id="rev-slider" min="0" max="1" step="0.05" value="0.35" oninput="updateAudioParams()" />
+      <!-- 電視直接出聲播放器（可見控制列方便遙控器按播放） -->
+      <audio id="direct-audio" playsinline autoplay controls></audio>
+
+      <!-- K 房回音控制（僅在回音模式啟用） -->
+      <div id="reverb-controls" class="hidden">
+        <div class="control-group">
+          <label><span>人聲音量</span><span id="vol-val">100%</span></label>
+          <input type="range" id="vol-slider" min="0" max="2" step="0.05" value="1" oninput="updateAudioParams()" />
+        </div>
+        <div class="control-group">
+          <label><span>K 房回音 (Reverb)</span><span id="rev-val">35%</span></label>
+          <input type="range" id="rev-slider" min="0" max="1" step="0.05" value="0.35" oninput="updateAudioParams()" />
+        </div>
       </div>
 
       <button class="btn btn-secondary" onclick="location.reload()">返回主頁</button>
-      <audio id="hidden-audio" playsinline autoplay muted class="hidden"></audio>
     </div>
 
     <!-- 發射端介面 -->
@@ -116,15 +128,17 @@
     let peer = null;
     let currentCall = null;
     let localStream = null;
+    let remoteAudioStream = null;
     let isMuted = false;
+    let useReverbMode = false; // 預設用最穩陣嘅電視直接出聲模式
 
-    // Web Audio API 節點（接收端混音與回音）
+    // Web Audio API 節點
     let audioCtx = null;
+    let mediaSource = null;
     let dryGain = null;
     let wetGain = null;
     let masterGain = null;
 
-    // 檢查網址係咪經 QR Code 掃入嚟 (?room=XXXX)
     window.addEventListener("DOMContentLoaded", () => {
       const params = new URLSearchParams(window.location.search);
       const room = params.get("room");
@@ -141,7 +155,6 @@
       el.className = "status " + (type || "");
     }
 
-    // 建立人造 K 房回音脈衝響應 (Impulse Response)
     function createReverbBuffer(ctx, duration = 2.0, decay = 2.5) {
       const rate = ctx.sampleRate;
       const length = rate * duration;
@@ -155,12 +168,83 @@
       return impulse;
     }
 
+    // 播放一聲「咇」測試電視/Soundbar 有冇聲，同時強制解鎖播放器
+    function unlockAndTestAudio() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContextClass({ latencyHint: "interactive" });
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      // 產生 0.25 秒測試提示音
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.25);
+
+      const audioEl = document.getElementById("direct-audio");
+      if (remoteAudioStream) {
+        audioEl.srcObject = remoteAudioStream;
+        audioEl.muted = useReverbMode;
+        audioEl.volume = 1.0;
+        audioEl.play().catch(() => {});
+      }
+      setStatus("rx-status", "已發出測試提示音，請確認喇叭有冇聽到「咇」一聲", "ok");
+    }
+
+    function toggleAudioMode() {
+      useReverbMode = !useReverbMode;
+      const btn = document.getElementById("btn-mode");
+      const revBox = document.getElementById("reverb-controls");
+      const audioEl = document.getElementById("direct-audio");
+
+      if (useReverbMode) {
+        btn.textContent = "目前：🎙️ K 房回音模式（部分電視可能冇聲）";
+        revBox.classList.remove("hidden");
+        audioEl.muted = true;
+        if (remoteAudioStream) setupWebAudioReverb(remoteAudioStream);
+      } else {
+        btn.textContent = "目前：📺 電視直接出聲模式（最穩陣）";
+        revBox.classList.add("hidden");
+        if (masterGain) masterGain.gain.value = 0;
+        audioEl.muted = false;
+        audioEl.volume = 1.0;
+        audioEl.play().catch(() => {});
+      }
+    }
+
+    function setupWebAudioReverb(stream) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContextClass({ latencyHint: "interactive" });
+      if (audioCtx.state === "suspended") audioCtx.resume();
+
+      if (!mediaSource) {
+        mediaSource = audioCtx.createMediaStreamSource(stream);
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = createReverbBuffer(audioCtx, 2.0, 2.5);
+
+        dryGain = audioCtx.createGain();
+        wetGain = audioCtx.createGain();
+        masterGain = audioCtx.createGain();
+
+        mediaSource.connect(dryGain);
+        mediaSource.connect(convolver);
+        convolver.connect(wetGain);
+        dryGain.connect(masterGain);
+        wetGain.connect(masterGain);
+        masterGain.connect(audioCtx.destination);
+      }
+      updateAudioParams();
+    }
+
     // ================= 接收端邏輯 =================
     function startReceiver() {
       document.getElementById("view-home").classList.add("hidden");
       document.getElementById("view-receiver").classList.remove("hidden");
 
-      // 在用戶點擊事件中初始化 AudioContext，避免瀏覽器靜音攔截
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
       audioCtx = new AudioContextClass({ latencyHint: "interactive" });
       if (audioCtx.state === "suspended") audioCtx.resume();
@@ -172,41 +256,27 @@
         document.getElementById("rx-room-code").textContent = id;
         const joinUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
         document.getElementById("qrcode").innerHTML = "";
-        new QRCode(document.getElementById("qrcode"), { text: joinUrl, width: 180, height: 180 });
+        new QRCode(document.getElementById("qrcode"), { text: joinUrl, width: 170, height: 170 });
         setStatus("rx-status", "等待 iPhone 掃描 QR Code 連接...", "");
       });
 
       peer.on("call", (call) => {
-        setStatus("rx-status", "iPhone 已連接！正在接收人聲...", "ok");
-        call.answer(); // 接收端唔需要回傳聲音
+        setStatus("rx-status", "iPhone 已連接！如無聲請按上方黃色「測試/解鎖」掣", "ok");
+        call.answer();
 
         call.on("stream", (remoteStream) => {
-          // 解決 Chrome/Safari WebRTC 串流進 Web Audio 冇聲嘅 Bug
-          const hiddenAudio = document.getElementById("hidden-audio");
-          hiddenAudio.srcObject = remoteStream;
-          hiddenAudio.muted = true;
-          hiddenAudio.play().catch(() => {});
+          remoteAudioStream = remoteStream;
+          const audioEl = document.getElementById("direct-audio");
+          audioEl.srcObject = remoteStream;
+          audioEl.volume = 1.0;
+          audioEl.muted = useReverbMode;
+          audioEl.play().catch(() => {
+            setStatus("rx-status", "瀏覽器攔截自動播放，請按上方黃色「測試/解鎖」掣！", "err");
+          });
 
-          if (audioCtx.state === "suspended") audioCtx.resume();
-
-          const source = audioCtx.createMediaStreamSource(remoteStream);
-          const convolver = audioCtx.createConvolver();
-          convolver.buffer = createReverbBuffer(audioCtx, 2.0, 2.5);
-
-          dryGain = audioCtx.createGain();
-          wetGain = audioCtx.createGain();
-          masterGain = audioCtx.createGain();
-
-          // 訊號路徑：原聲 -> Dry；原聲 -> Reverb -> Wet -> 匯合到 Master -> 喇叭
-          source.connect(dryGain);
-          source.connect(convolver);
-          convolver.connect(wetGain);
-
-          dryGain.connect(masterGain);
-          wetGain.connect(masterGain);
-          masterGain.connect(audioCtx.destination);
-
-          updateAudioParams();
+          if (useReverbMode) {
+            setupWebAudioReverb(remoteStream);
+          }
         });
 
         call.on("close", () => {
@@ -225,7 +295,7 @@
       document.getElementById("vol-val").textContent = Math.round(vol * 100) + "%";
       document.getElementById("rev-val").textContent = Math.round(rev * 100) + "%";
 
-      if (masterGain && dryGain && wetGain) {
+      if (useReverbMode && masterGain && dryGain && wetGain) {
         masterGain.gain.value = vol;
         dryGain.gain.value = 1 - rev * 0.4;
         wetGain.gain.value = rev;
@@ -247,7 +317,6 @@
 
       setStatus("tx-status", "正在開啟麥克風...", "");
       try {
-        // 關閉通話降噪與回音消除，保留歌聲動態與最低延遲
         localStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             echoCancellation: false,
